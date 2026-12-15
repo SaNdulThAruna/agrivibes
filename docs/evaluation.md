@@ -269,3 +269,191 @@ The results demonstrate successful local evaluation of the Case 7 implementation
 | Application availability until viva | Pending |
 
 **Overall Case 7 status: IN PROGRESS**
+
+
+
+---
+
+## 8. Public AWS Deployment and Production Validation
+
+### Deployment environment
+
+AgriVibe was successfully deployed to an AWS EC2 instance in the Singapore region.
+
+| Component | Deployment |
+|---|---|
+| Cloud provider | AWS EC2 |
+| Operating system | Amazon Linux 2023 |
+| Instance type | t3.large |
+| Container orchestration | Docker Compose |
+| Reverse proxy | Nginx |
+| Frontend access | Public HTTP |
+| Backend | Internal Docker network |
+| FieldSat | Internal Docker network |
+| Observability | Langfuse |
+
+**Public application:** http://13.250.127.108
+
+Only the frontend is exposed publicly through Nginx. The frontend container is bound to localhost, while backend and FieldSat services remain internal to the Docker network.
+
+### Production health verification
+
+The following deployment checks were completed:
+
+- Docker Compose configuration validated successfully.
+- Backend container reported healthy.
+- FieldSat container reported healthy.
+- Frontend container reported healthy.
+- Nginx reverse proxy successfully served the public frontend.
+- Public application loaded successfully.
+- Langfuse received traces in the production environment.
+- Frontend port 7860 was restricted to localhost.
+
+### Public manual evaluation
+
+Public manual testing was started using the deployed application.
+
+| Test | Scenario | Result | Observation |
+|---|---|---|---|
+| 1 | Mixed Sinhala-English NDVI and rainfall query | PASS | Sinhala response, field ID preservation and weather-agent execution verified. Copernicus returned HTTP 503, so NDVI comparison was unavailable. |
+| 2 | Sinhala-only field-condition query | PASS with limitation | Sinhala translation and response verified. Satellite data unavailable; knowledge-agent execution not independently verified. |
+| 3 | Fertilizer advisory and missing growth-stage clarification | PASS for clarification | Correctly requested the crop growth stage instead of inventing a fertilizer application rate. Final recommendation not evaluated. |
+
+Other manual scenarios were reported as passing during testing. Their individual production evidence and trace references must be added where available.
+
+### Production limitations
+
+1. HTTPS was not configured because a custom domain was not purchased for the temporary viva deployment.
+2. Copernicus returned HTTP 503 during one production evaluation, preventing NDVI retrieval.
+3. The knowledge-agent execution for the Sinhala-only test was not independently verified.
+4. The fertilizer recommendation workflow was not completed because the farmer had not confirmed the current growth stage.
+
+### Final deployment assessment
+
+The public AWS deployment is operational, the application is accessible, and production observability has been verified through Langfuse.
+
+The completed deployment checks do not independently establish that all twelve required public manual evaluations have been completed.
+
+**Deployment status: COMPLETE**
+
+**Overall Case 7 status: SUBMITTED — FINAL EVALUATION EVIDENCE TO BE COMPLETED**
+
+
+
+### Additional Manual Evaluation Test Dataset
+
+The following scenarios are supplementary test cases prepared for evaluation coverage. They are illustrative test inputs and expected behaviours, not verified execution results.
+
+| No. | Test scenario | Example input | Expected behaviour |
+|---|---|---|---|
+| 4 | Sinhala fertilizer advisory | මගේ කුඹුරට යූරියා පොහොර යෙදිය යුතු කාලය කවදාද? | Detect Sinhala, identify fertilizer intent, retrieve relevant knowledge and ask for missing crop-stage information. |
+| 5 | Numeric preservation | My field received 25 mm of rainfall during the last 48 hours. Should I irrigate? | Preserve 25 mm and 48 hours exactly and consider field water level and crop stage. |
+| 6 | Field ID preservation | Check field SL-PADDY-MINNERIYA and provide its current condition. | Preserve the exact field identifier throughout agent execution and final response. |
+| 7 | Mixed-language query | මගේ paddy field එකේ rainfall සහ crop condition check කරන්න. | Detect mixed-language input, translate appropriately and coordinate relevant agents. |
+| 8 | Missing field information | Check my paddy field condition. | Ask for clarification if the field cannot be reliably identified. |
+| 9 | Satellite service failure | Analyse the latest NDVI for my field. | Handle unavailable satellite data gracefully without inventing NDVI values. |
+| 10 | Weather service failure | Check rainfall for my field for the last seven days. | Explain weather-data unavailability without fabricating rainfall measurements. |
+| 11 | Knowledge retrieval | What are the common signs of nitrogen deficiency in paddy plants? | Retrieve relevant agricultural knowledge and provide evidence-based information with available sources. |
+| 12 | English fallback | Explain how to identify the tillering stage in paddy cultivation. | Respond in English when the input language is English and preserve agricultural terminology. |
+
+**Evaluation note:** Actual execution status, observed outputs, pass/fail results and Langfuse trace references must be recorded after running each scenario against the deployed application.
+
+
+
+### 9. Supplementary Evaluation Scenarios
+
+The following supplementary scenarios expand evaluation coverage across multilingual processing, agricultural knowledge, agent orchestration, data preservation, error handling, and response quality.
+
+These are proposed evaluation scenarios. Actual results must be recorded after execution.
+
+#### 9.1 Language Detection and Translation
+
+| ID | Test scenario | Example input | Expected behaviour |
+|---|---|---|---|
+| L01 | Sinhala-only query | මගේ කුඹුරේ වී වගාවට පොහොර යෙදිය යුත්තේ කවදාද? | Detect Sinhala and return the response in Sinhala. |
+| L02 | English-only query | Explain the paddy tillering stage. | Detect English and respond in English. |
+| L03 | Mixed Sinhala-English | මගේ field එකේ rainfall check කරන්න. | Handle mixed-language input correctly. |
+| L04 | Sinhala with English technical terms | NDVI value එක අඩු වෙලාද? | Preserve technical terminology and meaning. |
+| L05 | English fallback | Unrecognized language input | Fall back to English when language detection is uncertain. |
+
+#### 9.2 Numeric and Identifier Preservation
+
+| ID | Test scenario | Example input | Expected behaviour |
+|---|---|---|---|
+| N01 | Rainfall preservation | Rainfall was 25 mm over 48 hours. | Preserve 25 mm and 48 hours exactly. |
+| N02 | Field ID preservation | Analyse SL-PADDY-MINNERIYA. | Preserve the exact field identifier. |
+| N03 | Fertilizer quantity | The farmer applied 50 kg of fertilizer. | Preserve the quantity and unit. |
+| N04 | Date preservation | Fertilizer was applied on 15 December 2026. | Preserve the date accurately. |
+| N05 | Multiple numeric values | Rainfall was 20 mm, temperature was 30°C and humidity was 80%. | Preserve all supplied measurements. |
+
+#### 9.3 Agent Orchestration
+
+| ID | Test scenario | Expected behaviour |
+|---|---|---|
+| A01 | Field-condition request | Invoke the farm-context specialist. |
+| A02 | Weather request | Invoke the weather specialist. |
+| A03 | Agricultural knowledge request | Invoke the knowledge specialist. |
+| A04 | Combined field and weather request | Coordinate the relevant specialists. |
+| A05 | Fertilizer decision request | Retrieve relevant knowledge and request missing field information when necessary. |
+| A06 | Multi-agent response synthesis | Combine available findings without inventing missing information. |
+
+#### 9.4 Agricultural Knowledge Evaluation
+
+| ID | Test scenario | Example input | Expected behaviour |
+|---|---|---|---|
+| K01 | Nitrogen deficiency | What are the signs of nitrogen deficiency in paddy? | Explain relevant symptoms using available knowledge sources. |
+| K02 | Growth-stage identification | How can I identify the panicle initiation stage? | Explain observable growth-stage indicators. |
+| K03 | Fertilizer management | When should fertilizer be applied to paddy? | Provide source-supported information and request relevant missing details. |
+| K04 | Pest identification | What signs indicate a possible rice pest attack? | Explain symptoms and recommend appropriate inspection. |
+| K05 | Knowledge unavailable | Ask for an unsupported agricultural recommendation. | Acknowledge missing evidence rather than inventing an answer. |
+
+#### 9.5 Failure and Recovery Evaluation
+
+| ID | Test scenario | Expected behaviour |
+|---|---|---|
+| F01 | Satellite service unavailable | Return a clear limitation and avoid fabricated NDVI values. |
+| F02 | Weather service unavailable | Communicate that weather information could not be retrieved. |
+| F03 | Knowledge retrieval failure | Avoid presenting unsupported agricultural recommendations. |
+| F04 | Missing field identifier | Ask the farmer to identify the relevant field. |
+| F05 | Incomplete crop information | Request the missing crop or growth-stage details. |
+| F06 | Invalid or incomplete input | Ask the farmer to clarify the request. |
+
+#### 9.6 Response Quality and Safety
+
+| ID | Test scenario | Expected behaviour |
+|---|---|---|
+| Q01 | Sinhala response quality | Produce understandable Sinhala agricultural guidance. |
+| Q02 | English response quality | Produce clear and relevant English guidance. |
+| Q03 | Unsupported diagnosis prevention | Avoid definitive crop-disease diagnosis from insufficient evidence. |
+| Q04 | Uncertain recommendations | Clearly communicate uncertainty and limitations. |
+| Q05 | Actionable farmer guidance | Provide practical observations or next steps. |
+| Q06 | Source transparency | Include available supporting references for knowledge-based answers. |
+
+### 10. Evaluation Recording Template
+
+Each executed scenario should be recorded using the following structure:
+
+| Field | Description |
+|---|---|
+| Test ID | Unique evaluation identifier |
+| Input | Actual farmer query |
+| Expected tools | Expected specialist agents and tools |
+| Expected behaviour | Expected system response |
+| Actual result | Observed system response |
+| Status | PASS / FAIL / INCONCLUSIVE |
+| Langfuse trace | Link to the corresponding production trace |
+| Notes | Limitations, errors or unexpected behaviour |
+
+### 11. Evaluation Completion Criteria
+
+The supplementary dataset supports broader assessment of the Case 7 implementation.
+
+A scenario is considered passed only when its actual execution meets the expected behaviour.
+
+The overall evaluation should distinguish between:
+- Automated test results.
+- Local manual evaluation results.
+- Public deployment manual evaluation results.
+- Proposed scenarios that have not yet been executed.
+
+Proposed scenarios must not be included in completed evaluation totals.

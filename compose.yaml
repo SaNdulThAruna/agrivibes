@@ -28,5 +28,5 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${FRONTEND_PORT:-7860}:7860"
+      - "127.0.0.1:${FRONTEND_PORT:-7860}:7860"
     restart: unless-stopped
